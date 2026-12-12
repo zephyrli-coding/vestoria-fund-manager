@@ -82,6 +82,17 @@ class SessionStore:
                 detail="Session service unavailable",
             ) from exc
 
+    def refresh_lock(self, session_id: str):
+        return self.redis.lock(self._key(session_id) + ":refresh", timeout=45, blocking_timeout=15)
+
+    def update_existing(self, session_id: str, data: dict) -> None:
+        try:
+            saved = self.redis.set(self._key(session_id), json.dumps(data), xx=True, keepttl=True)
+        except RedisError as exc:
+            raise HTTPException(503, "Session service unavailable") from exc
+        if not saved:
+            raise HTTPException(401, "Session expired")
+
     def delete(self, session_id: str) -> None:
         try:
             self.redis.delete(self._key(session_id))

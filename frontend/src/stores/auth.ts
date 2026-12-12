@@ -1,3 +1,4 @@
+import { rememberLoginReturn } from "../loginReturn";
 import { readApiResponse } from '@/utils/request';
 import { create } from 'zustand';
 import { apiFetch, redirectToAuthLogin, redirectToGlobalLogout } from '@/config/api';
@@ -64,6 +65,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
   checkAuth: async () => {
     try {
       const response = await apiFetch('/auth/me');
+      if (response.status === 401) rememberLoginReturn();
       const data = await readApiResponse<any>(response);
 
       if (data.code === 0) {
