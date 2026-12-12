@@ -1,3 +1,4 @@
+import { rememberLoginReturn } from "../loginReturn";
 /// <reference types="vite/client" />
 
 // API 基础配置
@@ -24,18 +25,23 @@ function getCookie(name: string): string {
   return item ? decodeURIComponent(item.slice(prefix.length)) : '';
 }
 
-export function apiFetch(path: string, options: RequestInit = {}): Promise<Response> {
+export async function apiFetch(path: string, options: RequestInit = {}): Promise<Response> {
   const headers = new Headers(options.headers);
   const method = (options.method || 'GET').toUpperCase();
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
     const csrf = getCookie(CSRF_COOKIE_NAME);
     if (csrf) headers.set('X-CSRF-Token', csrf);
   }
-  return fetch(apiUrl(path), {
+  const response = await fetch(apiUrl(path), {
     ...options,
     headers,
     credentials: 'include',
   });
+  if (response.status === 401 && !path.startsWith('/auth/')) {
+    rememberLoginReturn();
+    location.assign(APP_BASE_PATH + 'login');
+  }
+  return response;
 }
 
 export function getRedirectUri(): string {
